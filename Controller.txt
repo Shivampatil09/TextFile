@@ -1,0 +1,169 @@
+using System.Runtime.CompilerServices;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Task_App.Context;
+using Task_App.Models;
+
+namespace Task_App.Controllers
+{
+    public class StudentController : Controller
+    {
+        SchoolContext _db;
+        public StudentController(SchoolContext context)
+        {
+            _db = context;
+        }
+        public async Task<IActionResult> Index()
+        {
+            //var students = await (from s in _db.Students
+            //                      join ss in _db.StudentSubjects on s.StudentId equals ss.StudentId
+            //                      join sub in _db.Subjects on ss.SubjectId equals sub.SubjectId
+            //                      group sub by new
+            //                      {
+            //                          s.StudentId,
+            //                          s.FirstName,
+            //                          s.LastName,
+            //                          s.Gender,
+            //                          s.Email,
+            //                          s.Address
+            //                      } into g
+            //                      // i added this
+            //                      select new StudentWithSubjectsViewModel
+            //                      {
+            //                          StudentId = s.StudentId,
+            //                          FirstName = s.FirstName,
+            //                          LastName = s.LastName,
+            //                          Gender = s.Gender,
+            //                          Email = s.Email,
+            //                          Address = s.Address,
+            //                          SubjectName = sub.Name
+            //                      }).ToListAsync();
+
+            var students = await _db.Students
+                .Select(s => new StudentWithSubjectsViewModel
+                {
+                    StudentId = s.StudentId,
+                    FirstName = s.FirstName,
+                    LastName = s.LastName,
+                    Gender = s.Gender,
+                    Email = s.Email,
+                    Address = s.Address,
+                    Subjects = s.StudentSubjects.Select(ss => ss.Subject.Name).ToList()
+                }).ToListAsync();
+            return View(students); 
+        }
+        public IActionResult Create()
+        {
+           
+            ViewBag.AllSubjects = _db.Subjects.ToList();
+            return View();
+        }
+        [HttpPost]
+        public async Task<IActionResult> Create(StudentModel student, int[] SelectedSubjectIds)
+        {
+            if (!ModelState.IsValid)
+            {
+                ViewBag.AllSubjects = _db.Subjects.ToList();
+                return View(student);
+            }
+
+            if (SelectedSubjectIds != null && SelectedSubjectIds.Length > 0)
+            {
+                foreach (var sid in SelectedSubjectIds)
+                {
+                    student.StudentSubjects.Add(new StudentRegistrationModel
+                    {
+                        SubjectId = sid
+                    });
+                }
+            }
+            else
+            {
+                ModelState.AddModelError("SelectedSubjectIds", "Please select at least one subject");
+            }
+
+            _db.Students.Add(student);
+            await _db.SaveChangesAsync();
+            return RedirectToAction("Create");
+        }
+        public async Task<IActionResult> Delete(int id)
+        {
+            //var studentWithSubjects = await (from s in _db.Students
+            //                                 join ss in _db.StudentSubjects on s.StudentId equals ss.StudentId
+            //                                 where s.StudentId == id
+            //                                 select new
+            //                                 {
+            //                                     Student = s,
+            //                                     StudentSubjects = _db.StudentSubjects.Where(x => x.StudentId == s.StudentId)
+            //                                 }).FirstOrDefaultAsync();
+            var student = await _db.Students
+                .Include(s => s.StudentSubjects)
+                .FirstOrDefaultAsync(s => s.StudentId == id);
+
+            if (student == null)
+            {
+                return NotFound();
+            }
+
+            //_db.StudentSubjects.RemoveRange(studentWithSubjects.StudentSubjects);
+            //_db.Students.Remove(studentWithSubjects.Student);
+
+            _db.StudentSubjects.RemoveRange(student.StudentSubjects);
+            _db.Students.Remove(student);
+            await _db.SaveChangesAsync();
+
+            return RedirectToAction("Index");
+        }
+        public async Task<IActionResult> Edit(int id)
+        {
+            var student = await _db.Students
+                .Include(s => s.StudentSubjects)
+                .FirstOrDefaultAsync(s => s.StudentId == id);
+
+            if (student == null)
+            {
+                return NotFound();
+            }
+
+            ViewBag.AllSubjects = _db.Subjects.ToList();
+
+            ViewBag.SelectedSubjects = student.StudentSubjects.Select(ss => ss.SubjectId).ToList();
+
+            return View(student);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Edit(StudentModel student, int[] SelectedSubjectIds)
+        {
+            if (!ModelState.IsValid)
+            {
+                ViewBag.AllSubjects = _db.Subjects.ToList();
+                return View(student);
+            }
+
+            var existing = await _db.Students
+                .Include(s => s.StudentSubjects)
+                .FirstOrDefaultAsync(s => s.StudentId == student.StudentId);
+
+            if (existing == null) return NotFound();
+
+            existing.FirstName = student.FirstName;
+            existing.LastName = student.LastName;
+            existing.Gender = student.Gender;
+            existing.Email = student.Email;
+            existing.Address = student.Address;
+
+            _db.StudentSubjects.RemoveRange(existing.StudentSubjects);
+            if (SelectedSubjectIds?.Any() == true)
+            {
+                existing.StudentSubjects = SelectedSubjectIds
+                    .Select(id => new StudentRegistrationModel { SubjectId = id })
+                    .ToList();
+            }
+
+            await _db.SaveChangesAsync();
+            return RedirectToAction("Create");
+        }
+
+    }
+}

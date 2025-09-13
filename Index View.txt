@@ -1,0 +1,31 @@
+@model IEnumerable<Task_App.Models.StudentWithSubjectsViewModel>
+
+<h2>Students</h2>
+<a asp-action="Create" class="btn btn-success">Add Student</a>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Gender</th>
+            <th>Email</th>
+            <th>Subjects</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var s in Model)
+        {
+            <tr>
+                <td>@(s.FirstName + " " + s.LastName)</td>
+                <td>@s.Gender</td>
+                <td>@s.Email</td>
+                @* I added this *@               
+                <td>@string.Join(", ", s.Subjects)</td>
+                @* <td>@s.SubjectName</td> *@
+                <td>@Html.ActionLink("Delete", "Delete", new { id = s.StudentId }, new { @class = "btn btn-danger", onclick = "return confirm('Are you sure you want to delete this student?');" })</td>
+                <td>@Html.ActionLink("Edit", "Edit", new { id = s.StudentId }, new { @class = "btn btn-danger" })</td>
+            </tr>
+        }
+    </tbody>
+</table>

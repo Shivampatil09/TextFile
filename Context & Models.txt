@@ -1,0 +1,67 @@
+ public class StudentModel
+ {
+     [Key]
+     public int StudentId { get; set; }   // Primary Key
+     [Required(ErrorMessage ="Please Enter First Name")]
+     [StringLength(50, ErrorMessage = "Please enter First Name")]
+     public string FirstName { get; set; }
+     [Required(ErrorMessage = "Please enter Last Name")]
+     [StringLength(50, ErrorMessage = "Please enter Last Name")]
+     public string LastName { get; set; }
+     [Required(ErrorMessage = "Please Select a Geneder")]
+     public string Gender { get; set; }   // Dropdown (Male, Female, Other)
+     [Required(ErrorMessage = "Please enter Emter Email")]
+     [EmailAddress(ErrorMessage = "Please enter a valid email address")]
+     public string Email { get; set; }
+     [Required(ErrorMessage = "Please enter Address")]
+     [StringLength(200, ErrorMessage = "Address can't be longer than 200 characters")]
+     public string Address { get; set; }
+     public ICollection<StudentRegistrationModel> StudentSubjects { get; set; } = new List<StudentRegistrationModel>();
+ }
+
+
+    public class StudentRegistrationModel
+    {
+        [Key]
+        public int RegistratoinId { get; set; }
+        public int StudentId { get; set; }
+        public StudentModel Student { get; set; }
+
+        public int SubjectId { get; set; }
+        public SubjectModel Subject { get; set; }
+    }
+
+
+    public class StudentWithSubjectsViewModel
+    {
+        public int StudentId { get; set; }
+        public string FirstName { get; set; }
+        public string LastName { get; set; }
+        public string Gender { get; set; }
+        public string Email { get; set; }
+        public string Address { get; set; }
+        //public string SubjectName { get; set; }
+        public List<string> Subjects { get; set; } = new List<string>();// i added this
+    }
+
+
+    public class SubjectModel
+    {
+        [Key]
+        public int SubjectId { get; set; }   // Primary Key
+        public string Name { get; set; }     // Marathi, English, Hindi, Science, History
+        public ICollection<StudentRegistrationModel> StudentSubjects { get; set; } = new List<StudentRegistrationModel>();
+    }
+
+
+    public class SchoolContext: DbContext
+    {
+        public SchoolContext(DbContextOptions<SchoolContext> options) : base(options)
+        {
+
+        }
+
+        public DbSet<StudentModel> Students { get; set; }
+        public DbSet<SubjectModel> Subjects { get; set; }
+        public DbSet<StudentRegistrationModel> StudentSubjects { get; set; }
+    }
